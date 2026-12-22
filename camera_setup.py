@@ -1,25 +1,41 @@
+
 import cv2
+import time
+from picamera2 import Picamera2
+
 
 class Camera:
-    def __init__(self, camera_id=0):
-        self.camera_id=camera_id
-        self.cap=None
-        
+
+    def __init__(self):
+        self.camera = Picamera2()
+
     def start(self):
-        self.cap=cv2.VideoCapture(self.camera_id)
-        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-        if not self.cap.isOpened():
-            raise RuntimeError("Camera not found")
-        
+
+        config = self.camera.create_video_configuration(
+            main={
+                "size": (640, 480),
+                "format": "BGR888"
+            },
+            controls={
+                "FrameRate": 30
+            },
+            buffer_count=2
+        )
+
+        self.camera.configure(config)
+        self.camera.start()
+
+        time.sleep(2)
+
+        print("Raspberry Pi Camera Started")
+
     def get_frame(self):
-        ret, frame=self.cap.read()
-        if not ret:
-            return None
-        
+
+        frame = self.camera.capture_array()
+
         return frame
-    
+
     def stop(self):
-        if self.cap is not None:
-            self.cap.release()
-            
+
+        self.camera.stop()
+        print("Camera Stopped")
